@@ -1,0 +1,220 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-quiet: var(--primary-quiet);
+  --color-on-primary: var(--on-primary);
+
+  --color-accent: var(--accent);
+  --color-accent-quiet: var(--accent-quiet);
+  --color-on-accent: var(--on-accent);
+
+  --color-success: var(--success);
+  --color-success-quiet: var(--success-quiet);
+  --color-on-success: var(--on-success);
+
+  --color-danger: var(--danger);
+  --color-danger-quiet: var(--danger-quiet);
+  --color-on-danger: var(--on-danger);
+
+  --color-cell-empty: var(--cell-empty);
+  --color-cell-empty-border: var(--cell-empty-border);
+  --color-cell-attempted: var(--cell-attempted);
+  --color-cell-marked: var(--cell-marked);
+  --color-cell-reviewed: var(--cell-reviewed);
+  --color-cell-flagged: var(--cell-flagged);
+  --color-rail-empty: var(--rail-empty);
+
+  --color-ring: var(--ring);
+  --color-scrim: var(--scrim);
+
+  --font-sans:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Every number in this app is data. Columns must not jitter. */
+  .tnum,
+  input[type='number'],
+  table,
+  time,
+  code,
+  kbd {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  ::selection {
+    background: var(--primary-quiet);
+    color: var(--ink);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 99px;
+    border: 2px solid var(--bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--faint);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-bottom {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The moment of logging: the cell fills from its leading edge. */
+@keyframes cell-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -180% 0;
+  }
+  to {
+    background-position: 180% 0;
+  }
+}
+
+@utility text-2xs {
+  font-size: var(--text-2xs);
+  line-height: 1.35;
+}
+@utility text-xs {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+@utility text-sm {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+@utility text-base {
+  font-size: var(--text-base);
+  line-height: 1.55;
+}
+@utility text-md {
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+@utility text-lg {
+  font-size: var(--text-lg);
+  line-height: 1.35;
+}
+@utility text-xl {
+  font-size: var(--text-xl);
+  line-height: 1.25;
+}
+@utility text-2xl {
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+}
+
+/* Reduced motion is not optional. Every animation gets an alternative. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
