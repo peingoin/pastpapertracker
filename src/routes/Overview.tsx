@@ -27,12 +27,10 @@ export function Overview() {
   const summary = planSummary(plans, cells, weekStart, weekEnd)
   const dueNow = [...summary.today.filter((e) => e.state !== 'done'), ...summary.overdue]
 
-  const totalPapers = stats.reduce((s, x) => s + x.totalPapers, 0)
   const totalStarted = stats.reduce((s, x) => s + x.startedPapers, 0)
   const predicted = predictedTotal(stats)
   const queue = buildQueue(attempts, cells, settings.enabledSubjects, 5)
 
-  const thinnest = [...stats].sort((a, b) => a.completionPct - b.completionPct)[0]
   const recent = [...attempts]
     .sort((a, b) => (a.attemptedOn < b.attemptedOn ? 1 : -1))
     .slice(0, 6)
@@ -53,27 +51,9 @@ export function Overview() {
       title="Overview"
       wide
       lede={
-        totalStarted === 0 ? (
-          'Nothing logged yet. Pick any cell in the grid below to record your first paper.'
-        ) : (
-          <>
-            You've worked through{' '}
-            <strong className="tnum font-mono font-semibold text-ink">{totalStarted}</strong> of{' '}
-            <strong className="tnum font-mono font-semibold text-ink">{totalPapers}</strong> past
-            papers.{' '}
-            {thinnest && thinnest.completionPct < 100 && (
-              <>
-                <Link
-                  to={`/subjects/${thinnest.subjectId}`}
-                  className="text-primary hover:underline"
-                >
-                  {subjectShortLabel(thinnest.subjectId)}
-                </Link>{' '}
-                is your thinnest at {formatPct(thinnest.completionPct)}.
-              </>
-            )}
-          </>
-        )
+        totalStarted === 0
+          ? 'Nothing logged yet. Pick any cell in the grid below to record your first paper.'
+          : undefined
       }
     >
       <div className="flex flex-col gap-8">
