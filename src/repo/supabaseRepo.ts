@@ -298,6 +298,21 @@ export const supabaseRepo: Repo = {
     )
     if (sErr) throw sErr
 
+    // Enrolment is the set of rows, so switching a subject off has to remove
+    // its row. Upserting alone would leave it enrolled and the toggle would
+    // silently revert on the next load. Attempts are untouched — they key off
+    // exam_papers, not this table — so turning a subject off hides it rather
+    // than destroying anything.
+    if (settings.enabledSubjects.length > 0) {
+      const keep = `(${settings.enabledSubjects.map((id) => `"${id}"`).join(',')})`
+      const { error: dErr } = await db
+        .from('user_subjects')
+        .delete()
+        .eq('user_id', userId)
+        .not('subject_id', 'in', keep)
+      if (dErr) throw dErr
+    }
+
     const boundaryRows = Object.entries(settings.boundaries).flatMap(([subjectId, list]) =>
       list.map((b) => ({
         user_id: userId,

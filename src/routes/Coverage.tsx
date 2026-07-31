@@ -48,7 +48,7 @@ export function Coverage() {
     <Page
       title="Coverage"
       wide
-      lede="Every past paper that exists for your six subjects. Click any square to log or edit an attempt."
+      lede="Every past paper that exists for the subjects you take. Click any square to log or edit an attempt."
       actions={
         <div
           role="group"

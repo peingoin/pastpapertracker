@@ -1,10 +1,10 @@
 # IB Past Paper Tracker
 
-Tracks every past paper across six IB Diploma subjects — which you've done, what you scored, where the marks went, and what to do next.
+Tracks every past paper across eight IB Diploma subjects — which you've done, what you scored, where the marks went, and what to do next. Pick the ones you take in Settings.
 
-**Subjects:** English A: Literature HL · French B SL · Economics HL · Chemistry HL · Physics SL · Mathematics: Analysis & Approaches SL
+**Subjects:** English A: Literature HL · French B SL · Economics HL · Business Management HL · Chemistry HL · Biology HL · Physics SL · Mathematics: Analysis & Approaches SL
 
-The catalogue covers **May 2016 → May 2026** and handles both syllabus eras: Physics and Chemistry drop from three papers to two at M25, Economics changes at M22, English Literature at M21 (adding the HL Essay), French B at M20. 481 papers in total.
+The catalogue covers **May 2016 → May 2026** and handles both syllabus eras: Biology, Chemistry and Physics drop from three papers to two at M25, Business Management changes at M24, Economics at M22, English Literature at M21 (adding the HL Essay), French B at M20. 636 papers in total.
 
 ## Running it
 
@@ -23,8 +23,8 @@ Without Supabase credentials the app runs in **local mode** — no account, ever
    - `supabase/migrations/0001_schema.sql` — tables, sign-up trigger
    - `supabase/migrations/0002_rls.sql` — row level security
    - `supabase/migrations/0003_plans.sql` — the calendar's `plans` table and its policy
-   - `supabase/seed/catalogue.sql` — the 481 papers, subjects, topics, boundaries
-4. Restart the dev server — Vite reads `.env.local` only at startup. Sign up; the trigger creates your profile and enrols all six subjects.
+   - `supabase/seed/catalogue.sql` — the 636 papers, subjects, topics, boundaries
+4. Restart the dev server — Vite reads `.env.local` only at startup. Sign up; the trigger creates your profile and enrols every subject in the catalogue — switch off the ones you do not take in Settings.
 
 The sign-up trigger enrols you by copying whatever `subjects` holds at that moment, so an account created before the catalogue was loaded ends up enrolled in nothing — an app that looks empty without reporting an error. The seed backfills every existing account on its way through, so the fix is simply to run `catalogue.sql` again. It is idempotent; re-running it is always safe.
 
@@ -61,7 +61,7 @@ Everything above `src/repo/` is storage-agnostic, which is why the whole UI work
 
 **Grade boundaries are estimates.** Real IB boundaries move every session and are only published with results. The defaults in `src/data/ib/boundaries.ts` are typical recent values; every derived grade is labelled `est.` and you can override any row per subject in Settings.
 
-Paper marks, durations and weights follow the published subject guides for each period. Timezone handling assumes May sittings split into TZ1/TZ2 and November is a single sitting, which holds for these six subjects.
+Paper marks, durations and weights follow the published subject guides for each period. Timezone handling assumes May sittings split into TZ1/TZ2 and November is a single sitting, which holds for these subjects.
 
 ## Design
 

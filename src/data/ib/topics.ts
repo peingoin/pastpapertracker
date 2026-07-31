@@ -25,6 +25,23 @@ const RAW: Record<string, [code: string, name: string][]> = {
     ['EXP', 'Experimental design & data analysis'],
     ['ERR', 'Units, sig figs & arithmetic slips'],
   ],
+  'biology-hl': [
+    ['A', 'Unity and diversity'],
+    ['B', 'Form and function'],
+    ['C', 'Interaction and interdependence'],
+    ['D', 'Continuity and change'],
+    ['EXP', 'Experimental design & data analysis'],
+    ['ERR', 'Terminology & command-term slips'],
+  ],
+  'business-hl': [
+    ['1', 'Introduction to business management'],
+    ['2', 'Human resource management'],
+    ['3', 'Finance and accounts'],
+    ['4', 'Marketing'],
+    ['5', 'Operations management'],
+    ['TOOL', 'Business tools & calculations'],
+    ['ERR', 'Application to the stimulus'],
+  ],
   'math-aa-sl': [
     ['1', 'Number and algebra'],
     ['2', 'Functions'],

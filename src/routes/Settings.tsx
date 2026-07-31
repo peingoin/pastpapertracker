@@ -1,8 +1,10 @@
 import { Download, LogOut, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { DEFAULT_BOUNDARIES } from '@/data/ib/boundaries'
-import { SUBJECTS, subjectLabel } from '@/data/ib/subjects'
+import { EXAM_PAPERS_BY_SUBJECT } from '@/data/ib/catalogue'
+import { SUBJECTS, subjectHueStyle, subjectLabel } from '@/data/ib/subjects'
 import type { GradeBoundary } from '@/data/ib/types'
+import { cn } from '@/lib/cn'
 import { boundariesFor } from '@/lib/stats'
 import { isLocalMode, repo } from '@/repo'
 import type { ExportBundle } from '@/repo/types'
@@ -15,6 +17,8 @@ import { useToast } from '@/components/ui/Toast'
 import { Skeleton } from '@/components/ui/Skeleton'
 
 const GRADES = [7, 6, 5, 4, 3, 2, 1] as const
+
+const countPapers = (subjectId: string) => EXAM_PAPERS_BY_SUBJECT[subjectId]?.length ?? 0
 
 export function Settings() {
   const { settings, isLoading } = useTrackerData()
@@ -30,6 +34,34 @@ export function Settings() {
         <Skeleton className="h-64 w-full" />
       </Page>
     )
+  }
+
+  /**
+   * Kept in SUBJECTS order rather than in the order they were switched on, so
+   * the lists below don't reshuffle as you toggle.
+   */
+  const enabledSubjects = SUBJECTS.filter((s) => settings.enabledSubjects.includes(s.id))
+
+  function toggleSubject(subjectId: string, on: boolean) {
+    const next = on
+      ? SUBJECTS.filter((s) => settings.enabledSubjects.includes(s.id) || s.id === subjectId).map(
+          (s) => s.id,
+        )
+      : settings.enabledSubjects.filter((id) => id !== subjectId)
+    if (next.length === 0) return
+
+    saveSettings.mutate({
+      ...settings,
+      enabledSubjects: next,
+      // A subject switched on for the first time needs a target, or the
+      // grade estimate has nothing to compare against.
+      targetGrades: { ...settings.targetGrades, [subjectId]: settings.targetGrades[subjectId] ?? 7 },
+    })
+    toast.push({
+      tone: 'info',
+      title: on ? `${subjectLabel(subjectId)} added` : `${subjectLabel(subjectId)} hidden`,
+      detail: on ? undefined : 'Anything logged for it is kept.',
+    })
   }
 
   function updateBoundary(subjectId: string, grade: number, value: string) {
@@ -71,7 +103,7 @@ export function Settings() {
     setBusy(true)
     try {
       const bundle = JSON.parse(await file.text()) as ExportBundle
-      if (bundle.version !== 1 || !Array.isArray(bundle.attempts)) {
+      if (![1, 2].includes(bundle.version) || !Array.isArray(bundle.attempts)) {
         throw new Error('Not a Past Paper Tracker backup')
       }
       await repo.importAll(bundle)
@@ -119,9 +151,69 @@ export function Settings() {
           </div>
         </Section>
 
+        <Section title="Subjects">
+          <p className="-mt-1 text-sm text-muted">
+            Only the subjects you take. Switching one off hides it from the grid, the queue and
+            the calendar — anything you have already logged for it is kept, and comes back if you
+            switch it on again.
+          </p>
+          <ul className="flex flex-col gap-px overflow-hidden rounded-lg border border-border">
+            {SUBJECTS.map((s) => {
+              const on = settings.enabledSubjects.includes(s.id)
+              // Every surface is driven by this list, so an empty one leaves
+              // the whole app blank with no way back except Settings.
+              const isLast = on && settings.enabledSubjects.length === 1
+              return (
+                <li key={s.id} className="bg-surface">
+                  <label
+                    className={cn(
+                      'flex items-center gap-3 px-4 py-3 transition-colors',
+                      isLast ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-surface-hover',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      disabled={isLast || saveSettings.isPending}
+                      onChange={(e) => toggleSubject(s.id, e.target.checked)}
+                      className="size-4 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed"
+                    />
+                    <span
+                      aria-hidden
+                      style={subjectHueStyle(s.id)}
+                      className={cn(
+                        'size-3 shrink-0 rounded-sm',
+                        on
+                          ? 'bg-[oklch(var(--subj-l)_var(--subj-c)_var(--h))]'
+                          : 'bg-transparent ring-1 ring-border ring-inset',
+                      )}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          'block truncate text-base',
+                          on ? 'text-ink' : 'text-muted',
+                        )}
+                      >
+                        {subjectLabel(s.id)}
+                      </span>
+                      <span className="tnum font-mono text-xs text-faint">
+                        {s.code} · group {s.group} · {countPapers(s.id)} papers
+                      </span>
+                    </span>
+                    {isLast && (
+                      <span className="shrink-0 text-xs text-faint">keep at least one</span>
+                    )}
+                  </label>
+                </li>
+              )
+            })}
+          </ul>
+        </Section>
+
         <Section title="Target grades">
           <ul className="flex flex-col gap-px overflow-hidden rounded-lg border border-border">
-            {SUBJECTS.map((s) => (
+            {enabledSubjects.map((s) => (
               <li
                 key={s.id}
                 className="flex items-center justify-between gap-4 bg-surface px-4 py-2.5"
@@ -158,7 +250,7 @@ export function Settings() {
             match the boundaries your school uses.
           </p>
           <div className="flex flex-col gap-3">
-            {SUBJECTS.map((s) => {
+            {enabledSubjects.map((s) => {
               const rows = boundariesFor(s.id, settings)
               const overridden = Boolean(settings.boundaries[s.id])
               return (

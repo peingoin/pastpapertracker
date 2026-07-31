@@ -62,7 +62,7 @@ export function SubjectDetail() {
 
   if (!subject || !s) {
     return (
-      <Page title="Subject not found" lede="That subject is not one of the six you are tracking.">
+      <Page title="Subject not found" lede="That subject is not one you are tracking. Turn it on in Settings if you take it.">
         <Link to="/" className="text-sm text-primary hover:underline">
           Back to overview
         </Link>
