@@ -1,0 +1,5 @@
+# The router is BrowserRouter, so /coverage and /subjects/:id are real URLs the
+# server never has a file for. Without this, a refresh or a shared link 404s and
+# only the root path works. 200 rather than 302: serve index.html at the
+# requested URL and let the client router read it, don't redirect the user.
+/*  /index.html  200

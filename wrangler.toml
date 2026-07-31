@@ -1,0 +1,5 @@
+# Cloudflare Pages deploy config. `wrangler pages deploy` reads the output
+# directory from here, so the command takes no arguments.
+name = "pastpapertracker"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-07-31"
