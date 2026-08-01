@@ -128,6 +128,14 @@ export function useSaveSettings() {
   })
 }
 
+export function useCompleteOnboarding() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (subjectIds: string[]) => repo.completeOnboarding(subjectIds),
+    onSuccess: (saved) => qc.setQueryData(['settings'], saved),
+  })
+}
+
 /** Everything the pages read, derived once. */
 export function useTrackerData() {
   const attemptsQuery = useAttempts()

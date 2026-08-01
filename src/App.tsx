@@ -4,10 +4,11 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ToastProvider } from '@/components/ui/Toast'
-import { useAuthUser } from '@/hooks/useData'
+import { useAuthUser, useSettings } from '@/hooks/useData'
 import { Coverage } from '@/routes/Coverage'
 import { ExamMode } from '@/routes/ExamMode'
 import { Login } from '@/routes/Login'
+import { Onboarding } from '@/routes/Onboarding'
 import { Overview } from '@/routes/Overview'
 import { PlanCalendar } from '@/routes/PlanCalendar'
 import { Queue } from '@/routes/Queue'
@@ -25,18 +26,30 @@ const queryClient = new QueryClient({
   },
 })
 
+function Loading() {
+  return (
+    <div className="flex min-h-dvh items-center justify-center">
+      <p className="text-sm text-muted">Loading…</p>
+    </div>
+  )
+}
+
 function Gate() {
   const { user, loading } = useAuthUser()
+  const settings = useSettings(Boolean(user))
 
-  if (loading) {
-    return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <p className="text-sm text-muted">Loading…</p>
-      </div>
-    )
-  }
+  if (loading) return <Loading />
 
   if (!user) return <Login />
+
+  // Held here rather than inside the app: routing a half-configured account to
+  // the overview would flash an empty grid before the picker replaced it.
+  if (settings.isLoading) return <Loading />
+
+  // Gated on data having actually arrived. A failed settings query must fall
+  // through to the app — which reports the error properly — rather than strand
+  // the student on a picker whose save would fail the same way.
+  if (settings.data && !settings.data.onboarded) return <Onboarding />
 
   return (
     <Routes>

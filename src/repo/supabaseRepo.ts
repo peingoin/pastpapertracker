@@ -250,7 +250,7 @@ export const supabaseRepo: Repo = {
     const userId = await requireUserId()
 
     const [{ data: profile }, { data: subs }, { data: bounds }] = await Promise.all([
-      db.from('profiles').select('theme').eq('id', userId).maybeSingle(),
+      db.from('profiles').select('theme, onboarded_at').eq('id', userId).maybeSingle(),
       db.from('user_subjects').select('subject_id, target_grade'),
       db.from('user_grade_boundaries').select('subject_id, grade, lower_pct'),
     ])
@@ -275,6 +275,7 @@ export const supabaseRepo: Repo = {
       enabledSubjects: enabled,
       targetGrades: { ...base.targetGrades, ...targets },
       boundaries,
+      onboarded: Boolean(profile?.onboarded_at),
     }
   },
 
@@ -329,6 +330,45 @@ export const supabaseRepo: Repo = {
     }
 
     return settings
+  },
+
+  async completeOnboarding(subjectIds) {
+    const db = client()
+    const userId = await requireUserId()
+    if (subjectIds.length === 0) throw new Error('Pick at least one subject to continue')
+
+    const { error: sErr } = await db.from('user_subjects').upsert(
+      subjectIds.map((subjectId) => ({
+        user_id: userId,
+        subject_id: subjectId,
+        target_grade: 7,
+      })),
+      { onConflict: 'user_id,subject_id' },
+    )
+    if (sErr) throw sErr
+
+    // Accounts created before 0004_onboarding.sql were enrolled in all eight
+    // subjects by the old sign-up trigger, so the choice has to be able to
+    // remove rows as well as add them.
+    const keep = `(${subjectIds.map((id) => `"${id}"`).join(',')})`
+    const { error: dErr } = await db
+      .from('user_subjects')
+      .delete()
+      .eq('user_id', userId)
+      .not('subject_id', 'in', keep)
+    if (dErr) throw dErr
+
+    // Stamped last, because this is the flag that dismisses the picker. If any
+    // step above fails the student lands back on it and picks again, which is
+    // recoverable; the reverse order would drop them into an app enrolled in
+    // nothing with no obvious way to fix it.
+    const { error: pErr } = await db
+      .from('profiles')
+      .update({ onboarded_at: new Date().toISOString() })
+      .eq('id', userId)
+    if (pErr) throw pErr
+
+    return this.getSettings()
   },
 
   async exportAll() {

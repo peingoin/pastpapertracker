@@ -160,12 +160,36 @@ export const mockRepo: Repo = {
     // Merged over the defaults rather than returned raw: a bundle written by an
     // older version, or a half-written record, would otherwise be missing keys
     // the UI reads unconditionally and take the whole app down on load.
-    return { ...defaultSettings(), ...read<Partial<UserSettings>>(KEY_SETTINGS, {}) }
+    const stored = read<Partial<UserSettings> | null>(KEY_SETTINGS, null)
+    // Nothing stored at all is a browser that has never used the app, so it
+    // goes through the picker. A record written before onboarding existed
+    // belongs to someone already mid-year — treat it as done rather than
+    // interrupting them to re-choose subjects they picked months ago.
+    if (!stored) return defaultSettings()
+    return { ...defaultSettings(), ...stored, onboarded: stored.onboarded ?? true }
   },
 
   async saveSettings(settings) {
-    write(KEY_SETTINGS, settings)
-    return settings
+    // `onboarded` is not the caller's to set — completeOnboarding owns it.
+    const next: UserSettings = { ...settings, onboarded: (await this.getSettings()).onboarded }
+    write(KEY_SETTINGS, next)
+    return next
+  },
+
+  async completeOnboarding(subjectIds) {
+    const current = await this.getSettings()
+    const next: UserSettings = {
+      ...current,
+      enabledSubjects: [...subjectIds],
+      // Every subject needs a target or the grade estimate has nothing to
+      // compare against. Existing targets win, so re-running this is harmless.
+      targetGrades: Object.fromEntries(
+        subjectIds.map((id) => [id, current.targetGrades[id] ?? 7]),
+      ),
+      onboarded: true,
+    }
+    write(KEY_SETTINGS, next)
+    return next
   },
 
   async exportAll() {

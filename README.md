@@ -1,6 +1,6 @@
 # IB Past Paper Tracker
 
-Tracks every past paper across eight IB Diploma subjects — which you've done, what you scored, where the marks went, and what to do next. Pick the ones you take in Settings.
+Tracks every past paper across eight IB Diploma subjects — which you've done, what you scored, where the marks went, and what to do next. You pick the ones you take when you first sign in, and can change them later in Settings.
 
 **Subjects:** English A: Literature HL · French B SL · Economics HL · Business Management HL · Chemistry HL · Biology HL · Physics SL · Mathematics: Analysis & Approaches SL
 
@@ -23,10 +23,13 @@ Without Supabase credentials the app runs in **local mode** — no account, ever
    - `supabase/migrations/0001_schema.sql` — tables, sign-up trigger
    - `supabase/migrations/0002_rls.sql` — row level security
    - `supabase/migrations/0003_plans.sql` — the calendar's `plans` table and its policy
+   - `supabase/migrations/0004_onboarding.sql` — `profiles.onboarded_at`, and the sign-up trigger stops auto-enrolling
    - `supabase/seed/catalogue.sql` — the 625 papers, subjects, topics, boundaries
-4. Restart the dev server — Vite reads `.env.local` only at startup. Sign up; the trigger creates your profile and enrols every subject in the catalogue — switch off the ones you do not take in Settings.
+4. Restart the dev server — Vite reads `.env.local` only at startup. Sign up; you are asked which subjects you take, and the app is built from that answer.
 
-The sign-up trigger enrols you by copying whatever `subjects` holds at that moment, so an account created before the catalogue was loaded ends up enrolled in nothing — an app that looks empty without reporting an error. The seed backfills every existing account on its way through, so the fix is simply to run `catalogue.sql` again. It is idempotent; re-running it is always safe.
+`0004` is not optional once the app is on this version: `getSettings` selects `onboarded_at`, so against a database without that column every settings read fails.
+
+Enrolment is the set of `user_subjects` rows, and after `0004` the only things that write it are the sign-up picker and Settings. The seed no longer hands every account every subject on its way through — doing so would put back the subjects a student deliberately left out. It still repairs the case that made the backfill necessary in the first place: an account marked onboarded that holds no enrolment at all, which renders as an empty app with no error. Re-running `catalogue.sql` is still always safe.
 
 If you already have data in local mode, export it first (Settings → Export JSON) and re-import after signing in.
 
@@ -52,7 +55,8 @@ src/
   lib/dates.ts    Local calendar days as YYYY-MM-DD, month grids, relative days.
   lib/plans.ts    Plan states and per-day grouping for the calendar.
   components/     coverage/ (the matrix and rail), calendar/, attempts/, ui/, layout/
-  routes/         Overview, Coverage, SubjectDetail, Plan, Queue, ExamMode, Settings, Login
+  routes/         Overview, Coverage, SubjectDetail, Plan, Queue, ExamMode, Settings,
+                  Login, Onboarding (the subject picker shown once, on first sign-in)
 ```
 
 Everything above `src/repo/` is storage-agnostic, which is why the whole UI works before a Supabase project exists.

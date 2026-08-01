@@ -56,7 +56,7 @@ export function Overview() {
           : undefined
       }
     >
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-12">
         {dueNow.length > 0 && (
           <Section
             title="On your plan"
@@ -82,7 +82,7 @@ export function Overview() {
                       onClick={() => drawer.open(paper)}
                       style={subjectHueStyle(entry.subjectId)}
                       className={cn(
-                        'flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-left transition-[filter] hover:brightness-110',
+                        'flex cursor-pointer items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-left transition-[filter] hover:brightness-110',
                         'border-[oklch(var(--subj-edge-l)_var(--subj-edge-c)_var(--h))]',
                         'bg-[oklch(var(--subj-bg-l)_var(--subj-bg-c)_var(--h))]',
                         late && 'border-danger/50',
@@ -118,7 +118,7 @@ export function Overview() {
             waits for 1750px because 32 session columns need ~900px before the
             matrix would rather scroll than share the row — an xl (1280px)
             split makes it narrower than it was when stacked. */}
-        <div className="grid gap-8 min-[1750px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+        <div className="grid gap-12 min-[1750px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] min-[1750px]:gap-10">
           <Section
             title="Coverage"
             // A grid item defaults to min-width:auto, so without this the
@@ -147,12 +147,24 @@ export function Overview() {
           </Section>
 
           <Section title="Where you stand">
-            <ul className="flex flex-col gap-px overflow-hidden rounded-lg border border-border">
+            {/* Between md and the 1750px split this list owns the full page
+                width, where a single column strands the rail and the metadata
+                at opposite ends of a 1290px row. Two columns keep the eye
+                travel short. Above 1750px it is back in the narrow rail beside
+                the matrix, so one column is right again. An odd subject count
+                lets the last row span both, rather than leaving a notch. */}
+            <ul
+              className={cn(
+                'grid gap-px overflow-hidden rounded-lg border border-border',
+                'md:max-[1749px]:grid-cols-2',
+                'md:max-[1749px]:[&>li:last-child:nth-child(odd)]:col-span-2',
+              )}
+            >
               {stats.map((s) => (
                 <li key={s.subjectId}>
                   <Link
                     to={`/subjects/${s.subjectId}`}
-                    className="flex items-center gap-3 bg-surface px-4 py-3.5 transition-colors hover:bg-surface-hover"
+                    className="flex items-center gap-4 bg-surface px-4 py-4 transition-colors hover:bg-surface-hover"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
@@ -163,8 +175,8 @@ export function Overview() {
                           {s.startedPapers}/{s.totalPapers}
                         </span>
                       </div>
-                      <RailStrip subjectId={s.subjectId} cells={cells} className="mt-2" />
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm text-muted">
+                      <RailStrip subjectId={s.subjectId} cells={cells} className="mt-2.5" />
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
                         <span className="tnum font-mono">best {formatPct(s.bestPct)}</span>
                         {s.lastSessionLabel && (
                           <>
@@ -220,7 +232,7 @@ export function Overview() {
 
         {/* Both of these are activity logs — reading one against the other is
             the point, so they share a row. */}
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
             <Section
               title="Up next"
               action={
@@ -249,7 +261,7 @@ export function Overview() {
                         <button
                           type="button"
                           onClick={() => drawer.open(paper)}
-                          className="flex w-full cursor-pointer items-center gap-3 bg-surface px-4 py-3 text-left transition-colors hover:bg-surface-hover"
+                          className="flex w-full cursor-pointer items-center gap-3 bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-hover"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-base text-ink">
@@ -297,7 +309,7 @@ export function Overview() {
                         <button
                           type="button"
                           onClick={() => drawer.open(paper)}
-                          className="flex w-full cursor-pointer items-center gap-3 bg-surface px-4 py-3 text-left transition-colors hover:bg-surface-hover"
+                          className="flex w-full cursor-pointer items-center gap-3 bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-hover"
                         >
                           <Icon aria-hidden className={`size-3.5 shrink-0 ${meta.className}`} />
                           <div className="min-w-0 flex-1">

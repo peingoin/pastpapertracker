@@ -105,14 +105,20 @@ const parts = [
     ]),
     'id',
   ),
-  // The sign-up trigger fires once and copies whatever `subjects` held at that
-  // instant. An account created before this file was first run would be
-  // enrolled in nothing, with no error to say so — and seeding afterwards
-  // would not fix it, because nothing re-runs the trigger. Backfilling here
-  // makes the order stop mattering: running the seed repairs any such account.
-  '-- Enrol every existing account in every subject (idempotent).',
+  // Enrolment is chosen at sign-up (0004_onboarding.sql), so this can no
+  // longer hand everyone every subject — re-running the seed would put back
+  // the subjects a student deliberately left out, and nothing in the app would
+  // report it. What it still has to repair is the original failure: an account
+  // created before this file was ever run, holding no enrolment at all, which
+  // renders as an empty app with no error. That state is now identifiable —
+  // onboarded, yet enrolled in nothing — and only it gets the full set.
+  '-- Repair accounts that are marked onboarded but hold no enrolment at all',
+  '-- (created before this seed was first run). Anyone with even one subject',
+  '-- has chosen it and is left exactly as they are.',
   'insert into public.user_subjects (user_id, subject_id)',
-  'select u.id, s.id from auth.users u cross join public.subjects s',
+  'select p.id, s.id from public.profiles p cross join public.subjects s',
+  'where p.onboarded_at is not null',
+  '  and not exists (select 1 from public.user_subjects us where us.user_id = p.id)',
   'on conflict (user_id, subject_id) do nothing;',
   '',
   'commit;',

@@ -787,9 +787,13 @@ insert into public.exam_papers (id, subject_id, session_id, paper_code, paper_na
   ('math-aa-sl|M26|P2|TZ2', 'math-aa-sl', 'M26', 'P2', 'Paper 2 · Calculator', 'TZ2', 80, 90)
 on conflict (id) do update set subject_id = excluded.subject_id, session_id = excluded.session_id, paper_code = excluded.paper_code, paper_name = excluded.paper_name, timezone = excluded.timezone, max_marks = excluded.max_marks, duration_minutes = excluded.duration_minutes;
 
--- Enrol every existing account in every subject (idempotent).
+-- Repair accounts that are marked onboarded but hold no enrolment at all
+-- (created before this seed was first run). Anyone with even one subject
+-- has chosen it and is left exactly as they are.
 insert into public.user_subjects (user_id, subject_id)
-select u.id, s.id from auth.users u cross join public.subjects s
+select p.id, s.id from public.profiles p cross join public.subjects s
+where p.onboarded_at is not null
+  and not exists (select 1 from public.user_subjects us where us.user_id = p.id)
 on conflict (user_id, subject_id) do nothing;
 
 commit;

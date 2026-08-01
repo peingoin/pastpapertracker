@@ -50,18 +50,35 @@ export function Settings() {
       : settings.enabledSubjects.filter((id) => id !== subjectId)
     if (next.length === 0) return
 
-    saveSettings.mutate({
-      ...settings,
-      enabledSubjects: next,
-      // A subject switched on for the first time needs a target, or the
-      // grade estimate has nothing to compare against.
-      targetGrades: { ...settings.targetGrades, [subjectId]: settings.targetGrades[subjectId] ?? 7 },
-    })
-    toast.push({
-      tone: 'info',
-      title: on ? `${subjectLabel(subjectId)} added` : `${subjectLabel(subjectId)} hidden`,
-      detail: on ? undefined : 'Anything logged for it is kept.',
-    })
+    saveSettings.mutate(
+      {
+        ...settings,
+        enabledSubjects: next,
+        // A subject switched on for the first time needs a target, or the
+        // grade estimate has nothing to compare against.
+        targetGrades: {
+          ...settings.targetGrades,
+          [subjectId]: settings.targetGrades[subjectId] ?? 7,
+        },
+      },
+      {
+        onSuccess: () =>
+          toast.push({
+            tone: 'info',
+            title: on ? `${subjectLabel(subjectId)} added` : `${subjectLabel(subjectId)} hidden`,
+            detail: on ? undefined : 'Anything logged for it is kept.',
+          }),
+        // Reported rather than swallowed: the checkbox reverts to whatever the
+        // server still holds, so without this the toggle looks like it worked
+        // and silently springs back.
+        onError: (err) =>
+          toast.push({
+            tone: 'warning',
+            title: `Could not ${on ? 'add' : 'hide'} ${subjectLabel(subjectId)}`,
+            detail: err instanceof Error ? err.message : 'The change was not saved.',
+          }),
+      },
+    )
   }
 
   function updateBoundary(subjectId: string, grade: number, value: string) {

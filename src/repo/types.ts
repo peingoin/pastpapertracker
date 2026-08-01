@@ -57,6 +57,14 @@ export interface UserSettings {
   targetGrades: Record<string, number>
   /** Overrides on top of DEFAULT_BOUNDARIES. */
   boundaries: Record<string, GradeBoundary[]>
+  /**
+   * Whether this account has picked its subjects yet. Read-only as far as the
+   * UI is concerned: `saveSettings` ignores it, and `completeOnboarding` is the
+   * only thing that turns it on. Keeping it out of `saveSettings` stops an
+   * ordinary settings edit — a theme toggle — from claiming to be the moment
+   * the student chose their courses.
+   */
+  onboarded: boolean
 }
 
 export interface ExportBundle {
@@ -89,6 +97,14 @@ export interface Repo {
   getSettings(): Promise<UserSettings>
   saveSettings(settings: UserSettings): Promise<UserSettings>
 
+  /**
+   * Enrol the account in exactly these subjects and mark it onboarded. One
+   * call rather than a saveSettings, because it is the only write that may
+   * flip `onboarded`, and because a half-applied version of it — subjects
+   * saved but the flag missed — would loop the student back to the picker.
+   */
+  completeOnboarding(subjectIds: string[]): Promise<UserSettings>
+
   exportAll(): Promise<ExportBundle>
   importAll(bundle: ExportBundle): Promise<void>
 }
@@ -108,5 +124,8 @@ export function defaultSettings(): UserSettings {
     enabledSubjects: [...DEFAULT_ENABLED_SUBJECTS],
     targetGrades: Object.fromEntries(DEFAULT_ENABLED_SUBJECTS.map((s) => [s, 7])),
     boundaries: {},
+    // The picker decides this; the defaults above only exist so that an error
+    // path renders a populated app rather than a blank one.
+    onboarded: false,
   }
 }
