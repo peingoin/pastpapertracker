@@ -39,7 +39,7 @@ export function Coverage() {
 
   if (isLoading) {
     return (
-      <Page title="Coverage" wide>
+      <Page title="Grid" wide>
         <Skeleton className="h-96 w-full" />
       </Page>
     )
@@ -47,7 +47,7 @@ export function Coverage() {
 
   return (
     <Page
-      title="Coverage"
+      title="Grid"
       wide
       lede="Every past paper that exists for the subjects you take. Click any square to log or edit an attempt."
       actions={

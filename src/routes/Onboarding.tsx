@@ -131,7 +131,7 @@ export function Onboarding() {
           <>
             <h1 className="text-xl font-semibold text-ink">Which subjects do you take?</h1>
             <p className="mt-2 max-w-prose text-sm text-muted">
-              The coverage grid, the revision queue and the calendar are all built from this
+              The grid, the revision queue and the calendar are all built from this
               list. Pick the ones on your diploma — you can change it any time in Settings.
             </p>
 
@@ -291,7 +291,7 @@ function ColourStep({
     <>
       <h1 className="text-xl font-semibold text-ink">What should each grade look like?</h1>
       <p className="mt-2 max-w-prose text-sm text-muted">
-        Every square on the coverage grid is filled with the colour of the grade that paper
+        Every square on the grid is filled with the colour of the grade that paper
         earned. These defaults are already sensible — change them only if you want to.
       </p>
 

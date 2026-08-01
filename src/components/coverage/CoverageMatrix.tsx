@@ -183,7 +183,7 @@ export function CoverageMatrix({
     // without a cap that intrinsic width propagates up through the grid item
     // and scrolls the whole page on a phone.
     <div className="w-full max-w-full overflow-hidden rounded-lg border border-border bg-surface">
-      <div ref={scrollRef} className="overflow-x-auto overscroll-x-contain">
+      <div ref={scrollRef} className="no-scrollbar overflow-x-auto overscroll-x-contain">
         <div
           ref={gridRef}
           role="grid"

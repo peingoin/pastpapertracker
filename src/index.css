@@ -203,6 +203,23 @@
   line-height: 1.2;
 }
 
+/**
+ * Scrolls, without the bar. The scrollbars above are deliberately 10px and
+ * styled, which is right for a page but wrong under the coverage grid: the
+ * grid is a band of squares, and a rounded bar sitting directly beneath it
+ * reads as one more row of the chart rather than as browser chrome.
+ *
+ * Only the bar is hidden — wheel, touch, drag and the grid's own arrow-key
+ * navigation all still scroll, which matters because the cells stop shrinking
+ * at their floor and a phone genuinely cannot show 32 sessions at once.
+ */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Reduced motion is not optional. Every animation gets an alternative. */
 @media (prefers-reduced-motion: reduce) {
   *,

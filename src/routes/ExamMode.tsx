@@ -79,8 +79,8 @@ export function ExamMode() {
   if (!paper) {
     return (
       <Page title="Paper not found" lede="That paper is not in the catalogue.">
-        <Link to="/coverage" className="text-sm text-primary hover:underline">
-          Back to coverage
+        <Link to="/grid" className="text-sm text-primary hover:underline">
+          Back to the grid
         </Link>
       </Page>
     )

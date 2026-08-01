@@ -250,7 +250,7 @@ export function Settings() {
 
         <Section title="Grade colours">
           <p className="-mt-1 text-sm text-muted">
-            Every square on the coverage grid is filled with the colour of the grade that paper
+            Every square on the grid is filled with the colour of the grade that paper
             earned. Papers you have logged but not scored stay a neutral grey, and anything
             flagged for a redo gets a dark red outline on top of its colour.
           </p>

@@ -55,7 +55,11 @@ function Gate() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<Overview />} />
-        <Route path="coverage" element={<Coverage />} />
+        <Route path="grid" element={<Coverage />} />
+        {/* The page was called Coverage until the rename. Kept so anything
+            already pointing at the old path — a bookmark, a shared link —
+            still lands on the page rather than silently on the overview. */}
+        <Route path="coverage" element={<Navigate to="/grid" replace />} />
         <Route
           path="subjects/:subjectId"
           element={

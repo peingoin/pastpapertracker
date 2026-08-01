@@ -2,7 +2,11 @@
 <html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Deliberately not /favicon.svg: browsers keep favicons in a cache of
+         their own that ignores HTTP cache headers and survives a hard reload,
+         so replacing the file in place leaves the old icon on screen for days.
+         A new path is a new cache key. Rename again if this icon ever changes. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon-grid.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"

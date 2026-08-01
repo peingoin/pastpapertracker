@@ -123,14 +123,14 @@ export function Overview() {
             split makes it narrower than it was when stacked. */}
         <div className="grid gap-12 min-[1750px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] min-[1750px]:gap-10">
           <Section
-            title="Coverage"
+            title="Grid"
             // A grid item defaults to min-width:auto, so without this the
             // matrix's intrinsic width sets the column width instead of the
             // other way round.
             className="min-w-0"
             action={
               <Link
-                to="/coverage"
+                to="/grid"
                 className="flex items-center gap-1 text-xs text-primary hover:underline"
               >
                 Full grid
@@ -295,7 +295,7 @@ export function Overview() {
                 <EmptyState
                   icon={<PenLine className="size-6" />}
                   title="No attempts logged"
-                  body="Click any square in the coverage grid to record a paper you've done."
+                  body="Click any square in the grid to record a paper you've done."
                   action={
                     <Button variant="secondary" size="sm" onClick={() => {}} disabled>
                       Pick a cell above

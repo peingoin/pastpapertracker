@@ -58,11 +58,11 @@ export function Queue() {
         <EmptyState
           icon={<ListChecks className="size-6" />}
           title="Queue is clear"
-          body="Nothing flagged, nothing unscored, and no weak scores. Open the coverage grid to pick your next paper."
+          body="Nothing flagged, nothing unscored, and no weak scores. Open the grid to pick your next paper."
           action={
-            <Link to="/coverage">
+            <Link to="/grid">
               <Button variant="primary" size="sm">
-                Open coverage grid
+                Open the grid
               </Button>
             </Link>
           }

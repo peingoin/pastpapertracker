@@ -77,7 +77,7 @@ export function SubjectDetail() {
       lede={
         <>
           <Link
-            to="/coverage"
+            to="/grid"
             className="mb-2 inline-flex items-center gap-1 text-xs text-muted hover:text-ink"
           >
             <ArrowLeft aria-hidden className="size-3" />
@@ -105,7 +105,7 @@ export function SubjectDetail() {
       }
     >
       <div className="flex flex-col gap-8">
-        <Section title="Coverage">
+        <Section title="Grid">
           <CoverageMatrix
             subjectIds={[subjectId]}
             cells={cells}

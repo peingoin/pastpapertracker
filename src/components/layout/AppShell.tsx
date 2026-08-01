@@ -19,7 +19,7 @@ import { IconButton } from '@/components/ui/Button'
 // and stays reachable from the sidebar and the overview.
 const NAV = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true, primary: true },
-  { to: '/coverage', label: 'Coverage', icon: Grid3x3, end: false, primary: true },
+  { to: '/grid', label: 'Grid', icon: Grid3x3, end: false, primary: true },
   { to: '/plan', label: 'Plan', icon: CalendarDays, end: false, primary: true },
   { to: '/queue', label: 'Queue', icon: ListChecks, end: false, primary: true },
   { to: '/settings', label: 'Settings', icon: SettingsIcon, end: false, primary: true },
