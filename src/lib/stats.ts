@@ -1,13 +1,19 @@
 import { DEFAULT_BOUNDARIES, gradeFromPercent } from '@/data/ib/boundaries'
 import { EXAM_PAPER_BY_ID, EXAM_PAPERS_BY_SUBJECT } from '@/data/ib/catalogue'
+import { normalizeGradeColors } from '@/data/ib/gradeColors'
 import { SESSION_BY_ID } from '@/data/ib/sessions'
 import { PAPER_SETS } from '@/data/ib/subjects'
 import { TOPICS_BY_SUBJECT } from '@/data/ib/topics'
-import type { CellStatus, GradeBoundary } from '@/data/ib/types'
+import type { Grade, GradeBoundary, GradeColors } from '@/data/ib/types'
 import type { Attempt, UserSettings } from '@/repo/types'
 
 export interface CellState {
-  status: CellStatus
+  /**
+   * The grade the best score on this paper earns, which is the only thing the
+   * grid encodes now. null means attempted but never scored — a real state,
+   * and distinct from having no attempt at all (no CellState in the map).
+   */
+  grade: Grade | null
   flagged: boolean
   /** Best percent across attempts on this paper, null when unscored. */
   pct: number | null
@@ -16,35 +22,42 @@ export interface CellState {
 }
 
 export const EMPTY_CELL: CellState = {
-  status: 'not-started',
+  grade: null,
   flagged: false,
   pct: null,
   attemptCount: 0,
   latest: null,
 }
 
-const STATUS_RANK: Record<CellStatus, number> = {
-  'not-started': 0,
-  attempted: 1,
-  marked: 2,
-  reviewed: 3,
-}
-
-/** examPaperId -> merged state across all attempts on that paper. */
-export function buildCellStates(attempts: Attempt[]): Map<string, CellState> {
+/**
+ * examPaperId -> merged state across all attempts on that paper.
+ *
+ * Takes settings because the grade a percent earns depends on the subject's
+ * boundaries, which the student can override. Deriving it here rather than at
+ * render time means every surface — matrix, rail, queue, tooltip — agrees on
+ * one answer instead of each recomputing it.
+ */
+export function buildCellStates(
+  attempts: Attempt[],
+  settings: UserSettings,
+): Map<string, CellState> {
   const map = new Map<string, CellState>()
 
   for (const a of attempts) {
     const prev = map.get(a.examPaperId) ?? { ...EMPTY_CELL }
-    const pct =
-      a.rawScore !== null && a.maxMarks > 0 ? (a.rawScore / a.maxMarks) * 100 : null
+    const pct = a.rawScore !== null && a.maxMarks > 0 ? (a.rawScore / a.maxMarks) * 100 : null
 
     const isNewer = !prev.latest || a.attemptedOn >= prev.latest.attemptedOn
+    const bestPct = pct === null ? prev.pct : prev.pct === null ? pct : Math.max(prev.pct, pct)
+    const subjectId = EXAM_PAPER_BY_ID.get(a.examPaperId)?.subjectId
 
     map.set(a.examPaperId, {
-      status: STATUS_RANK[a.status] > STATUS_RANK[prev.status] ? a.status : prev.status,
+      grade:
+        bestPct === null || !subjectId
+          ? null
+          : gradeFromPercent(bestPct, boundariesFor(subjectId, settings)),
       flagged: prev.flagged || a.flaggedForRedo,
-      pct: pct === null ? prev.pct : prev.pct === null ? pct : Math.max(prev.pct, pct),
+      pct: bestPct,
       attemptCount: prev.attemptCount + 1,
       latest: isNewer ? a : prev.latest,
     })
@@ -59,13 +72,18 @@ export function boundariesFor(subjectId: string, settings: UserSettings): GradeB
   return DEFAULT_BOUNDARIES[subjectId] ?? DEFAULT_BOUNDARIES['physics-sl']
 }
 
+/** Never throws and never returns a hole — an unconfigured subject gets defaults. */
+export function gradeColorsFor(subjectId: string, settings: UserSettings): GradeColors {
+  return normalizeGradeColors(settings.gradeColors?.[subjectId])
+}
+
 export interface SubjectStats {
   subjectId: string
   totalPapers: number
   /** Papers with at least one attempt. */
   startedPapers: number
-  markedPapers: number
-  reviewedPapers: number
+  /** Attempted and scored, so they carry a grade colour on the grid. */
+  scoredPapers: number
   flaggedPapers: number
   completionPct: number
   bestPct: number | null
@@ -92,16 +110,14 @@ export function subjectStats(
   const own = attempts.filter((a) => EXAM_PAPER_BY_ID.get(a.examPaperId)?.subjectId === subjectId)
 
   let started = 0
-  let marked = 0
-  let reviewed = 0
+  let scoredCount = 0
   let flagged = 0
 
   for (const p of papers) {
     const c = cells.get(p.id)
     if (!c) continue
     started++
-    if (c.status === 'marked' || c.status === 'reviewed') marked++
-    if (c.status === 'reviewed') reviewed++
+    if (c.grade !== null) scoredCount++
     if (c.flagged) flagged++
   }
 
@@ -126,8 +142,7 @@ export function subjectStats(
     subjectId,
     totalPapers: papers.length,
     startedPapers: started,
-    markedPapers: marked,
-    reviewedPapers: reviewed,
+    scoredPapers: scoredCount,
     flaggedPapers: flagged,
     completionPct: papers.length ? (started / papers.length) * 100 : 0,
     bestPct: scored.length ? Math.max(...scored.map((s) => s.pct)) : null,
@@ -266,13 +281,13 @@ export function scoreTrend(subjectId: string, attempts: Attempt[]): TrendPoint[]
 
 export interface QueueItem {
   examPaperId: string
-  reason: 'flagged' | 'low-score' | 'gap' | 'unmarked'
+  reason: 'flagged' | 'low-score' | 'gap' | 'unscored'
   detail: string
   priority: number
 }
 
 /**
- * Revision queue. Flagged redos first (you asked for them), then unmarked
+ * Revision queue. Flagged redos first (you asked for them), then unscored
  * attempts sitting in limbo, then genuinely weak scores, then the most recent
  * untouched papers — recent sessions matter more than 2016 ones.
  */
@@ -296,14 +311,14 @@ export function buildQueue(
         detail: 'You flagged this for a redo',
         priority: 0,
       })
-    } else if (cell.status === 'attempted') {
+    } else if (cell.pct === null) {
       items.push({
         examPaperId: paperId,
-        reason: 'unmarked',
-        detail: 'Attempted but never marked',
+        reason: 'unscored',
+        detail: 'Attempted but never scored',
         priority: 1,
       })
-    } else if (cell.pct !== null && cell.pct < 55) {
+    } else if (cell.pct < 55) {
       items.push({
         examPaperId: paperId,
         reason: 'low-score',

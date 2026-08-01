@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { SESSIONS } from '@/data/ib/sessions'
-import type { ExamPaper, ExamSession } from '@/data/ib/types'
+import { normalizeGradeColors } from '@/data/ib/gradeColors'
+import type { ExamPaper, ExamSession, GradeColors } from '@/data/ib/types'
 import type { CellState, SubjectStats } from '@/lib/stats'
 import { CoverageCell } from './CoverageCell'
 import { RailStrip } from './RailStrip'
@@ -13,6 +14,8 @@ interface Props {
   subjectIds: string[]
   cells: Map<string, CellState>
   stats: SubjectStats[]
+  /** subjectId -> palette. Missing entries fall back to the defaults. */
+  gradeColors: Map<string, GradeColors>
   onOpenPaper: (paper: ExamPaper) => void
   /** Exam paper id that was just saved — plays the fill sweep once. */
   justSavedId?: string | null
@@ -32,6 +35,7 @@ export function CoverageMatrix({
   subjectIds,
   cells,
   stats,
+  gradeColors,
   onOpenPaper,
   justSavedId,
   sessions = SESSIONS,
@@ -197,6 +201,7 @@ export function CoverageMatrix({
 
           {blocks.map((block) => {
             const s = statsById.get(block.subjectId)
+            const colors = gradeColors.get(block.subjectId) ?? normalizeGradeColors()
             return (
               <div key={block.subjectId} className="border-t border-border first:border-t-0">
                 {/* Subject band: the rail. Same object as the rows beneath it. */}
@@ -219,7 +224,7 @@ export function CoverageMatrix({
                     </Link>
                     {s && (
                       <div className="mt-1.5 flex items-center gap-2">
-                        <RailStrip subjectId={block.subjectId} cells={cells} />
+                        <RailStrip subjectId={block.subjectId} cells={cells} colors={colors} />
                         <span className="tnum font-mono text-2xs whitespace-nowrap text-muted">
                           {s.startedPapers}/{s.totalPapers}
                         </span>
@@ -269,6 +274,7 @@ export function CoverageMatrix({
                               <CoverageCell
                                 paper={slot.paper}
                                 state={cells.get(slot.paper.id)}
+                                colors={colors}
                                 focusable={active.row === thisRow && active.col === colIndex}
                                 justSaved={justSavedId === slot.paper.id}
                                 onOpen={onOpenPaper}

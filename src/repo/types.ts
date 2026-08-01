@@ -1,4 +1,5 @@
-import type { AttemptStatus, GradeBoundary } from '@/data/ib/types'
+import { DEFAULT_GRADE_COLORS } from '@/data/ib/gradeColors'
+import type { GradeBoundary, GradeColors } from '@/data/ib/types'
 
 export interface AuthUser {
   id: string
@@ -22,7 +23,6 @@ export interface Attempt {
   wasTimed: boolean
   /** null when untimed. */
   completedInTime: boolean | null
-  status: AttemptStatus
   notes: string
   flaggedForRedo: boolean
   topicLosses: TopicLoss[]
@@ -57,6 +57,15 @@ export interface UserSettings {
   targetGrades: Record<string, number>
   /** Overrides on top of DEFAULT_BOUNDARIES. */
   boundaries: Record<string, GradeBoundary[]>
+  /**
+   * subjectId -> grade -> hex. Chosen during onboarding and editable in
+   * Settings. Held per subject rather than per account because a student
+   * reading the grid across six subjects at once is reading six different
+   * target grades; a 5 that is a triumph in one subject is a problem in
+   * another. Missing subjects and missing grades fall back to the defaults,
+   * so this can be sparse and an unconfigured account still renders.
+   */
+  gradeColors: Record<string, GradeColors>
   /**
    * Whether this account has picked its subjects yet. Read-only as far as the
    * UI is concerned: `saveSettings` ignores it, and `completeOnboarding` is the
@@ -98,12 +107,16 @@ export interface Repo {
   saveSettings(settings: UserSettings): Promise<UserSettings>
 
   /**
-   * Enrol the account in exactly these subjects and mark it onboarded. One
-   * call rather than a saveSettings, because it is the only write that may
-   * flip `onboarded`, and because a half-applied version of it — subjects
-   * saved but the flag missed — would loop the student back to the picker.
+   * Enrol the account in exactly these subjects, store the grade colours
+   * picked alongside them, and mark it onboarded. One call rather than a
+   * saveSettings, because it is the only write that may flip `onboarded`, and
+   * because a half-applied version of it — subjects saved but the flag missed
+   * — would loop the student back to the picker.
    */
-  completeOnboarding(subjectIds: string[]): Promise<UserSettings>
+  completeOnboarding(
+    subjectIds: string[],
+    gradeColors: Record<string, GradeColors>,
+  ): Promise<UserSettings>
 
   exportAll(): Promise<ExportBundle>
   importAll(bundle: ExportBundle): Promise<void>
@@ -124,6 +137,9 @@ export function defaultSettings(): UserSettings {
     enabledSubjects: [...DEFAULT_ENABLED_SUBJECTS],
     targetGrades: Object.fromEntries(DEFAULT_ENABLED_SUBJECTS.map((s) => [s, 7])),
     boundaries: {},
+    gradeColors: Object.fromEntries(
+      DEFAULT_ENABLED_SUBJECTS.map((s) => [s, { ...DEFAULT_GRADE_COLORS }]),
+    ),
     // The picker decides this; the defaults above only exist so that an error
     // path renders a populated app rather than a blank one.
     onboarded: false,

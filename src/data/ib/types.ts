@@ -74,13 +74,13 @@ export interface ExamPaper {
   durationMinutes: number
 }
 
-export type AttemptStatus = 'attempted' | 'marked' | 'reviewed'
+export type Grade = 1 | 2 | 3 | 4 | 5 | 6 | 7
 
-/** What the matrix renders per cell. 'not-started' is the absence of an attempt. */
-export type CellStatus = 'not-started' | AttemptStatus
+/** Every grade mapped to a hex colour, per subject. See data/ib/gradeColors.ts. */
+export type GradeColors = Record<Grade, string>
 
 export interface GradeBoundary {
-  grade: 1 | 2 | 3 | 4 | 5 | 6 | 7
+  grade: Grade
   /** Lower bound, percent of total marks. */
   lowerPct: number
 }

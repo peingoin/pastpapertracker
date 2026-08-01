@@ -9,7 +9,8 @@ import {
   type Plan,
   type PlanInput,
 } from '@/repo/types'
-import { buildCellStates, subjectStats, type SubjectStats } from '@/lib/stats'
+import { buildCellStates, gradeColorsFor, subjectStats, type SubjectStats } from '@/lib/stats'
+import type { GradeColors } from '@/data/ib/types'
 
 export function useAuthUser() {
   const [user, setUser] = useState<AuthUser | null>(null)
@@ -131,7 +132,8 @@ export function useSaveSettings() {
 export function useCompleteOnboarding() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (subjectIds: string[]) => repo.completeOnboarding(subjectIds),
+    mutationFn: (input: { subjectIds: string[]; gradeColors: Record<string, GradeColors> }) =>
+      repo.completeOnboarding(input.subjectIds, input.gradeColors),
     onSuccess: (saved) => qc.setQueryData(['settings'], saved),
   })
 }
@@ -146,11 +148,17 @@ export function useTrackerData() {
   const plans = useMemo(() => plansQuery.data ?? [], [plansQuery.data])
   const settings = settingsQuery.data ?? defaultSettings()
 
-  const cells = useMemo(() => buildCellStates(attempts), [attempts])
+  const cells = useMemo(() => buildCellStates(attempts, settings), [attempts, settings])
 
   const stats: SubjectStats[] = useMemo(
     () => settings.enabledSubjects.map((id) => subjectStats(id, attempts, cells, settings)),
     [settings, attempts, cells],
+  )
+
+  /** Resolved once here so the matrix and rails stay presentational. */
+  const gradeColors = useMemo(
+    () => new Map(settings.enabledSubjects.map((id) => [id, gradeColorsFor(id, settings)])),
+    [settings],
   )
 
   return {
@@ -159,6 +167,7 @@ export function useTrackerData() {
     settings,
     cells,
     stats,
+    gradeColors,
     isLoading: attemptsQuery.isLoading || settingsQuery.isLoading || plansQuery.isLoading,
     error: attemptsQuery.error ?? settingsQuery.error ?? plansQuery.error,
   }

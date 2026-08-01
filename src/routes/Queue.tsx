@@ -19,7 +19,7 @@ const REASON: Record<
   { label: string; icon: typeof Flag; className: string }
 > = {
   flagged: { label: 'Flagged', icon: Flag, className: 'text-accent' },
-  unmarked: { label: 'Unmarked', icon: CircleDashed, className: 'text-cell-attempted' },
+  unscored: { label: 'Not scored', icon: CircleDashed, className: 'text-muted' },
   'low-score': { label: 'Weak score', icon: TrendingDown, className: 'text-danger' },
   gap: { label: 'Never done', icon: ListChecks, className: 'text-muted' },
 }
@@ -45,20 +45,20 @@ export function Queue() {
     )
   }
 
-  const groups = (['flagged', 'unmarked', 'low-score', 'gap'] as QueueItem['reason'][])
+  const groups = (['flagged', 'unscored', 'low-score', 'gap'] as QueueItem['reason'][])
     .map((reason) => ({ reason, items: queue.filter((q) => q.reason === reason) }))
     .filter((g) => g.items.length > 0)
 
   return (
     <Page
       title="Revision queue"
-      lede="Ordered by what will move your grade most: redos you flagged, papers you never marked, weak scores, then the newest gaps."
+      lede="Ordered by what will move your grade most: redos you flagged, papers you never scored, weak scores, then the newest gaps."
     >
       {queue.length === 0 ? (
         <EmptyState
           icon={<ListChecks className="size-6" />}
           title="Queue is clear"
-          body="Nothing flagged, nothing unmarked, and no weak scores. Open the coverage grid to pick your next paper."
+          body="Nothing flagged, nothing unscored, and no weak scores. Open the coverage grid to pick your next paper."
           action={
             <Link to="/coverage">
               <Button variant="primary" size="sm">

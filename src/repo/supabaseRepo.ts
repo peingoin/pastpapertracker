@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
-import type { AttemptStatus } from '@/data/ib/types'
+import { DEFAULT_GRADE_COLORS, GRADES, normalizeGradeColors } from '@/data/ib/gradeColors'
+import type { Grade, GradeColors } from '@/data/ib/types'
 import {
   defaultSettings,
   type Attempt,
@@ -25,7 +26,6 @@ interface AttemptRow {
   duration_seconds: number | null
   was_timed: boolean
   completed_in_time: boolean | null
-  status: AttemptStatus
   notes: string | null
   flagged_for_redo: boolean
   created_at: string
@@ -43,7 +43,6 @@ function toAttempt(row: AttemptRow): Attempt {
     durationSeconds: row.duration_seconds,
     wasTimed: row.was_timed,
     completedInTime: row.completed_in_time,
-    status: row.status,
     notes: row.notes ?? '',
     flaggedForRedo: row.flagged_for_redo,
     topicLosses: (row.attempt_topic_losses ?? []).map((t) => ({
@@ -79,6 +78,55 @@ async function requireUserId(): Promise<string> {
   const { data } = await client().auth.getUser()
   if (!data.user) throw new Error('Not signed in')
   return data.user.id
+}
+
+
+/**
+ * Only grades that differ from the default are stored, and the rest are
+ * deleted — so a student who resets a subject to defaults leaves no rows
+ * behind, and a later change to DEFAULT_GRADE_COLORS reaches them rather than
+ * being pinned by a copy of the old value.
+ */
+async function writeGradeColours(
+  db: ReturnType<typeof client>,
+  userId: string,
+  gradeColors: Record<string, GradeColors>,
+) {
+  const rows: { user_id: string; subject_id: string; grade: number; hex: string }[] = []
+  for (const [subjectId, colors] of Object.entries(gradeColors)) {
+    for (const g of GRADES) {
+      if (colors[g] && colors[g] !== DEFAULT_GRADE_COLORS[g]) {
+        rows.push({ user_id: userId, subject_id: subjectId, grade: g, hex: colors[g] })
+      }
+    }
+  }
+
+  const subjectIds = Object.keys(gradeColors)
+  if (subjectIds.length > 0) {
+    // Scoped to the subjects being written, so this never clears a subject the
+    // caller did not touch.
+    let del = db
+      .from('user_grade_colours')
+      .delete()
+      .eq('user_id', userId)
+      .in('subject_id', subjectIds)
+    if (rows.length) {
+      del = del.not(
+        'grade',
+        'in',
+        `(${[...new Set(rows.map((r) => r.grade))].join(',')})`,
+      )
+    }
+    const { error } = await del
+    if (error) throw error
+  }
+
+  if (rows.length) {
+    const { error } = await db
+      .from('user_grade_colours')
+      .upsert(rows, { onConflict: 'user_id,subject_id,grade' })
+    if (error) throw error
+  }
 }
 
 export const supabaseRepo: Repo = {
@@ -167,7 +215,6 @@ export const supabaseRepo: Repo = {
       duration_seconds: input.durationSeconds,
       was_timed: input.wasTimed,
       completed_in_time: input.completedInTime,
-      status: input.status,
       notes: input.notes,
       flagged_for_redo: input.flaggedForRedo,
       updated_at: new Date().toISOString(),
@@ -249,10 +296,12 @@ export const supabaseRepo: Repo = {
     const db = client()
     const userId = await requireUserId()
 
-    const [{ data: profile }, { data: subs }, { data: bounds }] = await Promise.all([
+    const [{ data: profile }, { data: subs }, { data: bounds }, { data: colours }] =
+      await Promise.all([
       db.from('profiles').select('theme, onboarded_at').eq('id', userId).maybeSingle(),
       db.from('user_subjects').select('subject_id, target_grade'),
       db.from('user_grade_boundaries').select('subject_id, grade, lower_pct'),
+      db.from('user_grade_colours').select('subject_id, grade, hex'),
     ])
 
     const base = defaultSettings()
@@ -265,16 +314,29 @@ export const supabaseRepo: Repo = {
     for (const row of bounds ?? []) {
       const sid = row.subject_id as string
       ;(boundaries[sid] ??= []).push({
-        grade: row.grade as 1 | 2 | 3 | 4 | 5 | 6 | 7,
+        grade: row.grade as Grade,
         lowerPct: row.lower_pct as number,
       })
     }
+
+    // Sparse on purpose: only grades the student actually changed are stored,
+    // and normalizeGradeColors fills the rest from the defaults. A subject with
+    // no rows at all therefore still renders, which is what makes the colour
+    // step skippable.
+    const partial: Record<string, Partial<GradeColors>> = {}
+    for (const row of colours ?? []) {
+      const sid = row.subject_id as string
+      ;(partial[sid] ??= {})[row.grade as Grade] = row.hex as string
+    }
+    const gradeColors: Record<string, GradeColors> = {}
+    for (const sid of enabled) gradeColors[sid] = normalizeGradeColors(partial[sid])
 
     return {
       theme: (profile?.theme as 'dark' | 'light') ?? base.theme,
       enabledSubjects: enabled,
       targetGrades: { ...base.targetGrades, ...targets },
       boundaries,
+      gradeColors,
       onboarded: Boolean(profile?.onboarded_at),
     }
   },
@@ -329,10 +391,12 @@ export const supabaseRepo: Repo = {
       if (bErr) throw bErr
     }
 
+    await writeGradeColours(db, userId, settings.gradeColors ?? {})
+
     return settings
   },
 
-  async completeOnboarding(subjectIds) {
+  async completeOnboarding(subjectIds, gradeColors) {
     const db = client()
     const userId = await requireUserId()
     if (subjectIds.length === 0) throw new Error('Pick at least one subject to continue')
@@ -357,6 +421,8 @@ export const supabaseRepo: Repo = {
       .eq('user_id', userId)
       .not('subject_id', 'in', keep)
     if (dErr) throw dErr
+
+    await writeGradeColours(db, userId, gradeColors)
 
     // Stamped last, because this is the flag that dismisses the picker. If any
     // step above fails the student lands back on it and picks again, which is

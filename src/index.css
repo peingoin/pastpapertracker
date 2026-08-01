@@ -34,10 +34,6 @@
 
   --color-cell-empty: var(--cell-empty);
   --color-cell-empty-border: var(--cell-empty-border);
-  --color-cell-attempted: var(--cell-attempted);
-  --color-cell-marked: var(--cell-marked);
-  --color-cell-reviewed: var(--cell-reviewed);
-  --color-cell-flagged: var(--cell-flagged);
   --color-rail-empty: var(--rail-empty);
 
   --color-ring: var(--ring);

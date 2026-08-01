@@ -24,10 +24,23 @@ Without Supabase credentials the app runs in **local mode** — no account, ever
    - `supabase/migrations/0002_rls.sql` — row level security
    - `supabase/migrations/0003_plans.sql` — the calendar's `plans` table and its policy
    - `supabase/migrations/0004_onboarding.sql` — `profiles.onboarded_at`, and the sign-up trigger stops auto-enrolling
+   - `supabase/migrations/0006_grade_colours.sql` — `user_grade_colours`, and retires `attempts.status`
    - `supabase/seed/catalogue.sql` — the 625 papers, subjects, topics, boundaries
-4. Restart the dev server — Vite reads `.env.local` only at startup. Sign up; you are asked which subjects you take, and the app is built from that answer.
+4. Restart the dev server — Vite reads `.env.local` only at startup. Sign up; you are asked which subjects you take and what colour each grade should be, and the app is built from those answers.
 
-`0004` is not optional once the app is on this version: `getSettings` selects `onboarded_at`, so against a database without that column every settings read fails.
+`0004` and `0006` are not optional once the app is on this version. `getSettings` selects `onboarded_at` and reads `user_grade_colours`, so against a database missing either one every settings read fails; and `attempts.status` is still `not null` until `0006` runs, so every attempt the new client tries to save is rejected.
+
+(`supabase/seed/0005_add_business_biology.sql` is a one-off repair for databases seeded before Business Management and Biology were added to `src/data/ib/`. Running the current `catalogue.sql` covers the same ground.)
+
+## What the coverage grid means
+
+Each square is one past paper, filled with the colour you assigned to the grade that paper earned — chosen per subject during sign-up and editable in Settings. A 5 is good news in one subject and bad news in another, which is why the palette is per subject rather than per account.
+
+The defaults are dark green for a 7, light green for a 6, yellow for 5 and 4, red for 3 down to 1. Grades deliberately share colours: the grid answers "am I where I want to be" at a glance rather than encoding seven distinct values. Give any grade its own colour if you would rather it did.
+
+Two states are not grades. A paper you have logged without a score is neutral grey; a paper you have never opened is a faint outline. Anything flagged for a redo keeps its grade colour and gains a dark red outline.
+
+Attempts used to carry an `attempted` / `marked` / `reviewed` status, and the grid used to encode that instead. It was removed: "marked" stopped meaning anything once a score was the thing being recorded, and "reviewed" was a second checkbox nobody kept honest. `0006` leaves the old column in place with its values intact — the app simply stops reading it — so drop it yourself once you are sure.
 
 Enrolment is the set of `user_subjects` rows, and after `0004` the only things that write it are the sign-up picker and Settings. The seed no longer hands every account every subject on its way through — doing so would put back the subjects a student deliberately left out. It still repairs the case that made the backfill necessary in the first place: an account marked onboarded that holds no enrolment at all, which renders as an empty app with no error. Re-running `catalogue.sql` is still always safe.
 

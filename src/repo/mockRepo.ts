@@ -1,3 +1,4 @@
+import { normalizeGradeColors } from '@/data/ib/gradeColors'
 import {
   defaultSettings,
   type Attempt,
@@ -166,7 +167,15 @@ export const mockRepo: Repo = {
     // belongs to someone already mid-year — treat it as done rather than
     // interrupting them to re-choose subjects they picked months ago.
     if (!stored) return defaultSettings()
-    return { ...defaultSettings(), ...stored, onboarded: stored.onboarded ?? true }
+    const base = defaultSettings()
+    // Per subject, so a record written before colours existed still renders:
+    // each stored subject is topped up from the defaults rather than trusted
+    // to be complete.
+    const gradeColors: UserSettings['gradeColors'] = {}
+    for (const id of stored.enabledSubjects ?? base.enabledSubjects) {
+      gradeColors[id] = normalizeGradeColors(stored.gradeColors?.[id])
+    }
+    return { ...base, ...stored, gradeColors, onboarded: stored.onboarded ?? true }
   },
 
   async saveSettings(settings) {
@@ -176,7 +185,7 @@ export const mockRepo: Repo = {
     return next
   },
 
-  async completeOnboarding(subjectIds) {
+  async completeOnboarding(subjectIds, gradeColors) {
     const current = await this.getSettings()
     const next: UserSettings = {
       ...current,
@@ -185,6 +194,9 @@ export const mockRepo: Repo = {
       // compare against. Existing targets win, so re-running this is harmless.
       targetGrades: Object.fromEntries(
         subjectIds.map((id) => [id, current.targetGrades[id] ?? 7]),
+      ),
+      gradeColors: Object.fromEntries(
+        subjectIds.map((id) => [id, normalizeGradeColors(gradeColors[id])]),
       ),
       onboarded: true,
     }

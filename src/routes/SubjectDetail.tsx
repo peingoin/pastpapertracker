@@ -26,7 +26,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 
 export function SubjectDetail() {
   const { subjectId = '' } = useParams()
-  const { attempts, settings, cells, stats, isLoading } = useTrackerData()
+  const { attempts, settings, cells, stats, gradeColors, isLoading } = useTrackerData()
   const drawer = usePaperDrawer(attempts)
 
   const subject = SUBJECT_BY_ID.get(subjectId)
@@ -110,10 +110,11 @@ export function SubjectDetail() {
             subjectIds={[subjectId]}
             cells={cells}
             stats={stats}
+            gradeColors={gradeColors}
             onOpenPaper={drawer.open}
             justSavedId={drawer.justSavedId}
           />
-          <CoverageLegend />
+          <CoverageLegend colors={gradeColors.get(subjectId)} />
         </Section>
 
         <div className="grid gap-8 lg:grid-cols-2">

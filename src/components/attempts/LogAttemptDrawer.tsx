@@ -4,19 +4,15 @@ import { Link } from 'react-router-dom'
 import { formatDuration } from '@/data/ib/catalogue'
 import { subjectShortLabel } from '@/data/ib/subjects'
 import { TOPICS_BY_SUBJECT } from '@/data/ib/topics'
-import type { AttemptStatus, ExamPaper } from '@/data/ib/types'
+import type { ExamPaper } from '@/data/ib/types'
 import { gradeFromPercent } from '@/data/ib/boundaries'
 import { boundariesFor } from '@/lib/stats'
-import { cn } from '@/lib/cn'
 import { useDeleteAttempt, useSaveAttempt } from '@/hooks/useData'
 import type { Attempt, TopicLoss, UserSettings } from '@/repo/types'
 import { Button } from '@/components/ui/Button'
 import { Drawer } from '@/components/ui/Drawer'
 import { Field, TextArea, TextInput } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/Toast'
-import { STATUS_META } from '@/components/status'
-
-const STATUS_OPTIONS: AttemptStatus[] = ['attempted', 'marked', 'reviewed']
 
 interface Props {
   paper: ExamPaper | null
@@ -50,7 +46,6 @@ export function LogAttemptDrawer({
   const remove = useDeleteAttempt()
   const toast = useToast()
 
-  const [status, setStatus] = useState<AttemptStatus>('marked')
   const [attemptedOn, setAttemptedOn] = useState(today())
   const [scoreText, setScoreText] = useState('')
   const [notes, setNotes] = useState('')
@@ -69,7 +64,6 @@ export function LogAttemptDrawer({
     setTouched({})
 
     if (attempt) {
-      setStatus(attempt.status)
       setAttemptedOn(attempt.attemptedOn)
       setScoreText(attempt.rawScore === null ? '' : String(attempt.rawScore))
       setNotes(attempt.notes)
@@ -92,7 +86,6 @@ export function LogAttemptDrawer({
       draft = null
     }
 
-    setStatus('marked')
     setAttemptedOn(draft?.attemptedOn ?? today())
     setScoreText(draft?.scoreText ?? '')
     setNotes(draft?.notes ?? '')
@@ -169,7 +162,6 @@ export function LogAttemptDrawer({
         (wasTimed && Number.isFinite(minutes) && minutes > 0 && paper.durationMinutes > 0
           ? minutes <= paper.durationMinutes
           : null),
-      status,
       notes,
       flaggedForRedo: flagged,
       topicLosses,
@@ -187,7 +179,7 @@ export function LogAttemptDrawer({
       detail:
         pct !== null
           ? `${paper.paperCode} · ${Math.round(pct)}%${grade ? ` · grade ${grade} est.` : ''}`
-          : `${paper.paperCode} marked as ${STATUS_META[status].short.toLowerCase()}`,
+          : `${paper.paperCode} · no score yet`,
     })
 
     onSaved(paper.id)
@@ -243,35 +235,6 @@ export function LogAttemptDrawer({
       }
     >
       <div className="flex flex-col gap-5">
-        <fieldset className="flex flex-col gap-1.5">
-          <legend className="mb-1.5 text-sm font-medium text-ink">Where you got to</legend>
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Attempt status">
-            {STATUS_OPTIONS.map((opt) => {
-              const meta = STATUS_META[opt]
-              const Icon = meta.icon
-              const selected = status === opt
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setStatus(opt)}
-                  className={cn(
-                    'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border px-2 py-2 text-xs transition-colors duration-[--dur]',
-                    selected
-                      ? 'border-primary bg-primary-quiet font-medium text-primary'
-                      : 'border-border text-muted hover:border-border-strong hover:text-ink',
-                  )}
-                >
-                  <Icon aria-hidden className={cn('size-4', selected ? '' : meta.className)} />
-                  {meta.short}
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
-
         <div className="grid grid-cols-2 gap-3">
           <Field
             label="Score"

@@ -3,9 +3,9 @@ import { useRef, useState } from 'react'
 import { DEFAULT_BOUNDARIES } from '@/data/ib/boundaries'
 import { EXAM_PAPERS_BY_SUBJECT } from '@/data/ib/catalogue'
 import { SUBJECTS, subjectHueStyle, subjectLabel } from '@/data/ib/subjects'
-import type { GradeBoundary } from '@/data/ib/types'
+import type { Grade, GradeBoundary } from '@/data/ib/types'
 import { cn } from '@/lib/cn'
-import { boundariesFor } from '@/lib/stats'
+import { boundariesFor, gradeColorsFor } from '@/lib/stats'
 import { isLocalMode, repo } from '@/repo'
 import type { ExportBundle } from '@/repo/types'
 import { useSaveSettings, useTrackerData } from '@/hooks/useData'
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Field'
 import { useToast } from '@/components/ui/Toast'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { GradePalette, isDefaultPalette } from '@/components/settings/GradePalette'
 
 const GRADES = [7, 6, 5, 4, 3, 2, 1] as const
 
@@ -79,6 +80,25 @@ export function Settings() {
           }),
       },
     )
+  }
+
+  function updateGradeColor(subjectId: string, grade: Grade, hex: string) {
+    saveSettings.mutate({
+      ...settings,
+      gradeColors: {
+        ...settings.gradeColors,
+        // Resolved through gradeColorsFor first, so a subject that has never
+        // been customised is written as a complete palette rather than a
+        // single grade sitting on top of nothing.
+        [subjectId]: { ...gradeColorsFor(subjectId, settings), [grade]: hex },
+      },
+    })
+  }
+
+  function resetGradeColors(subjectId: string) {
+    const next = { ...settings.gradeColors }
+    delete next[subjectId]
+    saveSettings.mutate({ ...settings, gradeColors: next })
   }
 
   function updateBoundary(subjectId: string, grade: number, value: string) {
@@ -222,6 +242,45 @@ export function Settings() {
                       <span className="shrink-0 text-xs text-faint">keep at least one</span>
                     )}
                   </label>
+                </li>
+              )
+            })}
+          </ul>
+        </Section>
+
+        <Section title="Grade colours">
+          <p className="-mt-1 text-sm text-muted">
+            Every square on the coverage grid is filled with the colour of the grade that paper
+            earned. Papers you have logged but not scored stay a neutral grey, and anything
+            flagged for a redo gets a dark red outline on top of its colour.
+          </p>
+          <ul className="flex flex-col gap-px overflow-hidden rounded-lg border border-border">
+            {enabledSubjects.map((s) => {
+              const colors = gradeColorsFor(s.id, settings)
+              return (
+                <li
+                  key={s.id}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-3 bg-surface px-4 py-3"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm text-ink">{subjectLabel(s.id)}</span>
+                    {!isDefaultPalette(colors) && (
+                      <button
+                        type="button"
+                        onClick={() => resetGradeColors(s.id)}
+                        className="cursor-pointer text-2xs text-primary hover:underline"
+                      >
+                        Reset to defaults
+                      </button>
+                    )}
+                  </span>
+                  <GradePalette
+                    colors={colors}
+                    onChange={(g, hex) => updateGradeColor(s.id, g, hex)}
+                    disabled={saveSettings.isPending}
+                    size="sm"
+                    idPrefix={`settings-${s.id}`}
+                  />
                 </li>
               )
             })}

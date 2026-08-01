@@ -1,4 +1,4 @@
-import type { GradeBoundary } from './types'
+import type { Grade, GradeBoundary } from './types'
 
 /**
  * ESTIMATES, not published figures. Real IB grade boundaries move every
@@ -82,7 +82,7 @@ export const DEFAULT_BOUNDARIES: Record<string, GradeBoundary[]> = {
 }
 
 /** Percent -> grade, using the subject's boundary table (highest match wins). */
-export function gradeFromPercent(pct: number, boundaries: GradeBoundary[]): number {
+export function gradeFromPercent(pct: number, boundaries: GradeBoundary[]): Grade {
   const sorted = [...boundaries].sort((a, b) => b.lowerPct - a.lowerPct)
   for (const b of sorted) if (pct >= b.lowerPct) return b.grade
   return 1

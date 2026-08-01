@@ -16,10 +16,13 @@ import { LogAttemptDrawer } from '@/components/attempts/LogAttemptDrawer'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Button } from '@/components/ui/Button'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { STATUS_META } from '@/components/status'
+import { cellFillStyle, FLAGGED_RING, gradeLabel } from '@/components/cellVisuals'
+import { normalizeGradeColors } from '@/data/ib/gradeColors'
+import { gradeFromPercent } from '@/data/ib/boundaries'
+import { boundariesFor } from '@/lib/stats'
 
 export function Overview() {
-  const { attempts, plans, settings, cells, stats, isLoading } = useTrackerData()
+  const { attempts, plans, settings, cells, stats, gradeColors, isLoading } = useTrackerData()
   const drawer = usePaperDrawer(attempts)
 
   const weekStart = toISODate(startOfWeek(new Date()))
@@ -139,6 +142,7 @@ export function Overview() {
               subjectIds={settings.enabledSubjects}
               cells={cells}
               stats={stats}
+              gradeColors={gradeColors}
               onOpenPaper={drawer.open}
               justSavedId={drawer.justSavedId}
               dense
@@ -175,7 +179,12 @@ export function Overview() {
                           {s.startedPapers}/{s.totalPapers}
                         </span>
                       </div>
-                      <RailStrip subjectId={s.subjectId} cells={cells} className="mt-2.5" />
+                      <RailStrip
+                        subjectId={s.subjectId}
+                        cells={cells}
+                        colors={gradeColors.get(s.subjectId)}
+                        className="mt-2.5"
+                      />
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
                         <span className="tnum font-mono">best {formatPct(s.bestPct)}</span>
                         {s.lastSessionLabel && (
@@ -298,12 +307,16 @@ export function Overview() {
                   {recent.map((a) => {
                     const paper = EXAM_PAPER_BY_ID.get(a.examPaperId)
                     if (!paper) return null
-                    const meta = STATUS_META[a.status]
-                    const Icon = meta.icon
                     const pct =
                       a.rawScore !== null && a.maxMarks > 0
                         ? Math.round((a.rawScore / a.maxMarks) * 100)
                         : null
+                    // The grade this one attempt earned, not the cell's best —
+                    // this is a log of what happened, so it shows that attempt.
+                    const grade =
+                      pct === null
+                        ? null
+                        : gradeFromPercent(pct, boundariesFor(paper.subjectId, settings))
                     return (
                       <li key={a.id}>
                         <button
@@ -311,7 +324,19 @@ export function Overview() {
                           onClick={() => drawer.open(paper)}
                           className="flex w-full cursor-pointer items-center gap-3 bg-surface px-4 py-3.5 text-left transition-colors hover:bg-surface-hover"
                         >
-                          <Icon aria-hidden className={`size-3.5 shrink-0 ${meta.className}`} />
+                          <span
+                            aria-hidden
+                            title={gradeLabel(grade, true)}
+                            style={{
+                              ...cellFillStyle(
+                                grade,
+                                true,
+                                gradeColors.get(paper.subjectId) ?? normalizeGradeColors(),
+                              ),
+                              ...(a.flaggedForRedo ? FLAGGED_RING : {}),
+                            }}
+                            className="size-3.5 shrink-0 rounded-[3px]"
+                          />
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-base text-ink">
                               {subjectShortLabel(paper.subjectId)}
